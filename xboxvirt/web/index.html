@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101214">
+<meta name="mobile-web-app-capable" content="yes">
+<title>xboxvirt</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Pairing / connection screen -->
+<section id="connect" class="screen">
+  <img src="icon.svg" alt="" class="logo">
+  <h1>xboxvirt</h1>
+  <p id="status-text">Connecting…</p>
+  <form id="pin-form" hidden>
+    <label for="pin">Type the 6-digit code shown on your PC</label>
+    <input id="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+    <button type="submit">Pair</button>
+  </form>
+  <button id="play" hidden>Play</button>
+  <p class="small">v{{VERSION}}</p>
+</section>
+
+<!-- Controller -->
+<main id="pad" hidden>
+  <div class="rotate">Turn your phone sideways</div>
+
+  <button class="btn shoulder trig lt" data-btn="LT">LT</button>
+  <button class="btn shoulder lb" data-btn="LB">LB</button>
+  <button class="btn shoulder trig rt" data-btn="RT">RT</button>
+  <button class="btn shoulder rb" data-btn="RB">RB</button>
+
+  <div class="center">
+    <button class="btn small-btn" data-btn="BACK" aria-label="View">⧉</button>
+    <button class="btn guide" data-btn="GUIDE" aria-label="Guide"><img src="icon.svg" alt=""></button>
+    <button class="btn small-btn" data-btn="START" aria-label="Menu">≡</button>
+  </div>
+  <div class="hud">
+    <span id="player">P1</span>
+    <span id="ping">– ms</span>
+    <button id="settings-btn" aria-label="Settings">⚙</button>
+  </div>
+
+  <div class="stick-zone" data-stick="L" id="zone-l"><div class="stick-base"><div class="stick-knob"></div></div></div>
+  <div class="stick-zone" data-stick="R" id="zone-r"><div class="stick-base"><div class="stick-knob"></div></div></div>
+  <button class="btn thumb" data-btn="LS" id="ls-btn">LS</button>
+  <button class="btn thumb" data-btn="RS" id="rs-btn">RS</button>
+
+  <div class="dpad">
+    <button class="btn d up" data-btn="UP" aria-label="Up">▲</button>
+    <button class="btn d left" data-btn="LEFT" aria-label="Left">◀</button>
+    <button class="btn d right" data-btn="RIGHT" aria-label="Right">▶</button>
+    <button class="btn d down" data-btn="DOWN" aria-label="Down">▼</button>
+  </div>
+
+  <div class="face">
+    <button class="btn f y" data-btn="Y">Y</button>
+    <button class="btn f x" data-btn="X">X</button>
+    <button class="btn f b" data-btn="B">B</button>
+    <button class="btn f a" data-btn="A">A</button>
+  </div>
+</main>
+
+<!-- Settings -->
+<dialog id="settings">
+  <form method="dialog">
+    <h2>Settings</h2>
+    <label class="row"><input type="checkbox" id="opt-tilt"> Tilt to steer (left stick left/right)</label>
+    <label class="row">Tilt range <input type="range" id="opt-tilt-range" min="10" max="60" step="5"> <output id="tilt-range-out"></output>°</label>
+    <label class="row"><input type="checkbox" id="opt-tilt-invert"> Invert tilt</label>
+    <button type="button" id="calibrate">Set current angle as straight</button>
+    <label class="row"><input type="checkbox" id="opt-float"> Floating sticks (start where you touch)</label>
+    <label class="row"><input type="checkbox" id="opt-haptics"> Buzz on button press</label>
+    <label class="row"><input type="checkbox" id="opt-rumble"> Game vibration</label>
+    <label class="row">Stick dead zone <input type="range" id="opt-dead" min="0" max="30" step="1"> <output id="dead-out"></output>%</label>
+    <div class="actions">
+      <button type="button" id="fullscreen">Fullscreen</button>
+      <button type="button" id="unpair">Unpair</button>
+      <button value="close">Done</button>
+    </div>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

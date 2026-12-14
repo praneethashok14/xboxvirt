@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=xboxvirt
+GenericName=Phone Controller
+Comment=Use your phone as an Xbox controller
+Exec=xboxvirt
+Icon=xboxvirt
+Terminal=true
+Categories=Game;Utility;
+Keywords=gamepad;controller;joystick;phone;xbox;

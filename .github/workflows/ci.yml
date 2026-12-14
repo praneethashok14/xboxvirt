@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python packages
+        run: pip install aiohttp evdev qrcode pyflakes build
+      - name: Lint
+        run: python -m pyflakes xboxvirt tests
+      - name: Check the phone page script
+        run: node --check xboxvirt/web/app.js
+      - name: Test
+        run: python -m unittest discover -s tests -t . -v
+      - name: Build wheel
+        run: python -m build --wheel
+
+  arch-package:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install build tools
+        run: pacman -Syu --noconfirm --needed base-devel git namcap python python-aiohttp python-evdev python-qrcode openssl python-build python-installer python-setuptools python-wheel
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build the package from this checkout
+        run: |
+          useradd -m builder
+          cp -r . /home/builder/src && chown -R builder /home/builder/src
+          cd /home/builder/src/aur
+          # build from the checked-out code instead of the git tag
+          sed -i 's|^source=.*|source=("xboxvirt::git+file:///home/builder/src")|' PKGBUILD
+          su builder -c "cd /home/builder/src && git config --global --add safe.directory '*' && cd aur && makepkg --noconfirm"
+          namcap PKGBUILD *.pkg.tar.zst || true

@@ -1,0 +1,12 @@
+[Unit]
+Description=xboxvirt phone controller host
+Documentation=https://github.com/praneethashok14/xboxvirt
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/xboxvirt --no-qr
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

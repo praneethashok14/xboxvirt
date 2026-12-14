@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.egg-info/
+aur/src/
+aur/pkg/
+aur/xboxvirt/
+aur/*.tar.gz
+aur/*.pkg.tar.zst
