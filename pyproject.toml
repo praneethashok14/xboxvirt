@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "xboxvirt"
-version = "1.0.1"
+version = "1.0.2"
 description = "Use your phone as a virtual Xbox 360 controller on Linux, over Wi-Fi"
 readme = "README.md"
 license = "MIT"

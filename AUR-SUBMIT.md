@@ -69,13 +69,13 @@ Note the third file: `xboxvirt.install` must be pushed too.
    (`makepkg --printsrcinfo > .SRCINFO`, or edit `pkgver` and the `#tag=` line by hand).
 4. Copy the files into the AUR clone, commit, and push.
 
-## 1.0.1 (certificate fix)
+## Pushing a release that is already committed here
 
-From the `xboxvirt` folder (already committed and tagged `v1.0.1`):
+From the `xboxvirt` folder (replace X.Y.Z with the tag, e.g. 1.0.2):
 
 ```sh
 git push origin main
-git push origin v1.0.1
+git push origin vX.Y.Z
 ```
 
 Then in the AUR clone:
@@ -84,6 +84,6 @@ Then in the AUR clone:
 cd "/Users/rubini/Documents/pranee kutti/aur_create/xboxvirt"
 cp ../../xboxvirt/aur/PKGBUILD ../../xboxvirt/aur/.SRCINFO ../../xboxvirt/aur/xboxvirt.install .
 git add PKGBUILD .SRCINFO xboxvirt.install
-git commit -m "Update to 1.0.1"
+git commit -m "Update to X.Y.Z"
 git push
 ```

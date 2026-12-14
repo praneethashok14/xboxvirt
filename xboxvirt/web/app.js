@@ -294,6 +294,10 @@ for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
   padEl.addEventListener(type, onTouch, { passive: false });
 }
 padEl.addEventListener("contextmenu", (e) => e.preventDefault());
+// iOS Safari: stop pinch-zoom and double-tap zoom while playing.
+for (const type of ["gesturestart", "gesturechange", "dblclick"]) {
+  document.addEventListener(type, (e) => { if (!$("pad").hidden) e.preventDefault(); }, { passive: false });
+}
 
 // Mouse support, handy for testing on the PC itself.
 let mouseDown = false;
@@ -406,13 +410,23 @@ $("pin-form").addEventListener("submit", (e) => {
 });
 
 $("play").addEventListener("click", async () => {
+  // iOS only shows the motion permission prompt straight from a tap, so ask
+  // before anything else is awaited.
+  const motion = settings.tilt ? enableMotion() : null;
   await goFullscreen();
-  if (settings.tilt) await enableMotion();
+  if (motion) await motion;
   $("connect").hidden = true;
   $("pad").hidden = false;
   keepAwake();
   dirty = true;
 });
+
+// Phones without vibration (iPhone): hide the vibration options.
+if (!("vibrate" in navigator)) {
+  for (const id of ["opt-haptics", "opt-rumble"]) $(id).closest("label").hidden = true;
+}
+// No Fullscreen API on iPhone: Add to Home Screen gives fullscreen instead.
+if (!document.documentElement.requestFullscreen) $("fullscreen").hidden = true;
 
 bindSettings();
 connect();

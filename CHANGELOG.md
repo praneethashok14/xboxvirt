@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.2 (2026-12-14)
+
+- iPhone (Safari) support: the tilt permission prompt now appears when you tap
+  Play, pinch and double-tap zoom are blocked while playing, the layout fits
+  between Safari's toolbars, and the vibration options and Fullscreen button
+  are hidden where the phone can't do them. Add to Home Screen works as a
+  fullscreen app.
+- Fix iPhone "the network connection was lost": the certificate now follows
+  Apple's rules (397 days, key usage). Older certificates in
+  `~/.config/xboxvirt` are replaced automatically; Safari shows the warning
+  once more.
+
 ## 1.0.1 (2026-12-14)
 
 - Fix: the HTTPS certificate could not be made on systems with OpenSSL 4

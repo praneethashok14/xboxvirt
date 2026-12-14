@@ -55,6 +55,11 @@ It listens on `0.0.0.0:8888`, prints a QR code, a link and a 6-digit code:
 
 Tip: in Chrome's menu, **Add to Home screen** gives you a fullscreen icon.
 
+**iPhone:** use Safari. On the certificate warning tap **Show Details → visit
+this website**. Allow motion access when asked if you use tilt. iPhones cannot
+vibrate from web pages, so there is no rumble there. Share → **Add to Home
+Screen** gives fullscreen.
+
 You can also start it from the app menu (opens a terminal), or keep it running
 in the background:
 

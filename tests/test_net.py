@@ -93,6 +93,40 @@ class CertificateTest(unittest.TestCase):
         ctx = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
         ctx.load_cert_chain(cert, key)
 
+    def test_meets_apple_rules(self):
+        from cryptography import x509
+        from cryptography.hazmat.primitives.asymmetric import ec
+        cert_path, _ = net.ensure_certificate(self.dir, ["192.168.1.20"])
+        cert = x509.load_pem_x509_certificate(cert_path.read_bytes())
+        self.assertLessEqual((cert.not_valid_after_utc - cert.not_valid_before_utc).days, 398)
+        eku = cert.extensions.get_extension_for_class(x509.ExtendedKeyUsage).value
+        self.assertIn(x509.oid.ExtendedKeyUsageOID.SERVER_AUTH, eku)
+        self.assertIsInstance(cert.public_key().curve, ec.SECP256R1)
+        self.assertEqual(cert.signature_hash_algorithm.name, "sha256")
+
+    def test_old_long_lived_certificate_is_replaced(self):
+        import datetime
+        from cryptography import x509
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+        key = ec.generate_private_key(ec.SECP256R1())
+        name = x509.Name([])
+        now = datetime.datetime.now(datetime.timezone.utc)
+        old = (x509.CertificateBuilder().subject_name(name).issuer_name(name)
+               .public_key(key.public_key()).serial_number(1)
+               .not_valid_before(now).not_valid_after(now + datetime.timedelta(days=825))
+               .add_extension(x509.SubjectAlternativeName(
+                   [x509.IPAddress(__import__("ipaddress").ip_address("127.0.0.1"))]), False)
+               .sign(key, hashes.SHA256()))
+        (self.dir / "cert.pem").write_bytes(old.public_bytes(serialization.Encoding.PEM))
+        (self.dir / "key.pem").write_bytes(key.private_bytes(
+            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption()))
+        self.assertIsNone(net._cert_ips(self.dir / "cert.pem"))
+        net.ensure_certificate(self.dir, [])
+        self.assertNotEqual((self.dir / "cert.pem").read_bytes(),
+                            old.public_bytes(serialization.Encoding.PEM))
+
     def test_broken_certificate_is_replaced(self):
         net.ensure_certificate(self.dir, ["192.168.1.20"])
         (self.dir / "cert.pem").write_text("garbage")

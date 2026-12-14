@@ -72,7 +72,27 @@ def _cert_ips(cert_path):
     expires = cert.not_valid_after_utc
     if expires - datetime.timedelta(days=1) < datetime.datetime.now(datetime.timezone.utc):
         return None
+    if not _apple_ok(cert):
+        return None  # made by an older xboxvirt: make a new one
     return {str(ip) for ip in ext.value.get_values_for_type(x509.IPAddress)}
+
+
+# iPhones refuse a TLS connection outright ("the network connection was lost")
+# if a server certificate breaks Apple's rules, even when you accept the
+# warning: at most 398 days valid, SAN for every name/IP, extendedKeyUsage
+# serverAuth, P-256 or RSA >= 2048, SHA-256.
+VALID_DAYS = 397
+
+
+def _apple_ok(cert):
+    from cryptography import x509
+    if cert.not_valid_after_utc - cert.not_valid_before_utc > datetime.timedelta(days=398):
+        return False
+    try:
+        eku = cert.extensions.get_extension_for_class(x509.ExtendedKeyUsage).value
+    except x509.ExtensionNotFound:
+        return False
+    return x509.oid.ExtendedKeyUsageOID.SERVER_AUTH in eku
 
 
 def ensure_certificate(directory, addresses):
@@ -115,9 +135,13 @@ def ensure_certificate(directory, addresses):
         .public_key(key.public_key())
         .serial_number(x509.random_serial_number())
         .not_valid_before(now - datetime.timedelta(minutes=5))
-        .not_valid_after(now + datetime.timedelta(days=825))
+        .not_valid_after(now - datetime.timedelta(minutes=5) + datetime.timedelta(days=VALID_DAYS))
         .add_extension(x509.SubjectAlternativeName(names), critical=False)
         .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .add_extension(x509.KeyUsage(digital_signature=True, content_commitment=False,
+                                     key_encipherment=False, data_encipherment=False,
+                                     key_agreement=True, key_cert_sign=False, crl_sign=False,
+                                     encipher_only=False, decipher_only=False), critical=True)
         .add_extension(x509.ExtendedKeyUsage([x509.oid.ExtendedKeyUsageOID.SERVER_AUTH]),
                        critical=False)
         .sign(key, hashes.SHA256())

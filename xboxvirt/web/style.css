@@ -10,6 +10,7 @@
   --x: #2f7fe0;
   --y: #e8b923;
   --u: min(1vh, 0.5vw);
+  --u: min(1dvh, 0.5vw);  /* visible height, minus browser toolbars */
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
