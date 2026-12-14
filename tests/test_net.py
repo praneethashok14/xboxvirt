@@ -61,7 +61,6 @@ class SecretsTest(unittest.TestCase):
         self.assertEqual(net.pick_address("10.0.0.2", ["192.168.1.9"]), "10.0.0.2")
 
 
-@unittest.skipUnless(shutil.which("openssl"), "openssl not installed")
 class CertificateTest(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
@@ -71,10 +70,11 @@ class CertificateTest(unittest.TestCase):
 
     def test_certificate_covers_addresses_and_is_reused(self):
         cert, key = net.ensure_certificate(self.dir, ["192.168.1.20"])
-        text = subprocess.run(["openssl", "x509", "-in", str(cert), "-noout", "-text"],
-                              capture_output=True, text=True).stdout
-        self.assertIn("IP Address:192.168.1.20", text)
-        self.assertIn("IP Address:127.0.0.1", text)
+        self.assertEqual(net._cert_ips(cert), {"192.168.1.20", "127.0.0.1"})
+        if shutil.which("openssl"):  # also readable by openssl itself
+            text = subprocess.run(["openssl", "x509", "-in", str(cert), "-noout", "-text"],
+                                  capture_output=True, text=True).stdout
+            self.assertIn("IP Address:192.168.1.20", text)
         self.assertEqual(key.stat().st_mode & 0o777, 0o600)
         before = cert.read_bytes()
         net.ensure_certificate(self.dir, ["192.168.1.20"])
@@ -86,6 +86,18 @@ class CertificateTest(unittest.TestCase):
         net.ensure_certificate(self.dir, ["10.1.2.3"])
         self.assertNotEqual(cert.read_bytes(), before)
         self.assertEqual(net._cert_ips(cert), {"10.1.2.3", "127.0.0.1"})
+
+    def test_certificate_works_for_tls(self):
+        import ssl
+        cert, key = net.ensure_certificate(self.dir, ["192.168.1.20"])
+        ctx = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+        ctx.load_cert_chain(cert, key)
+
+    def test_broken_certificate_is_replaced(self):
+        net.ensure_certificate(self.dir, ["192.168.1.20"])
+        (self.dir / "cert.pem").write_text("garbage")
+        cert, _ = net.ensure_certificate(self.dir, ["192.168.1.20"])
+        self.assertEqual(net._cert_ips(cert), {"192.168.1.20", "127.0.0.1"})
 
 
 if __name__ == "__main__":

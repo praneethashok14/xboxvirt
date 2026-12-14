@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "xboxvirt"
-version = "1.0.0"
+version = "1.0.1"
 description = "Use your phone as a virtual Xbox 360 controller on Linux, over Wi-Fi"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
-dependencies = ["aiohttp>=3.8", "evdev>=1.6", "qrcode>=7"]
+dependencies = ["aiohttp>=3.8", "evdev>=1.6", "qrcode>=7", "cryptography>=42"]
 authors = [{ name = "Praneeth Ashok Kumar", email = "praneethashok14@gmail.com" }]
 keywords = ["gamepad", "controller", "uinput", "xbox", "phone", "steam"]
 classifiers = [

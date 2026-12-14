@@ -105,8 +105,9 @@ def main(argv=None):
         try:
             cert, key = net.ensure_certificate(cfg, addresses)
         except Exception as exc:
-            print("xboxvirt: could not make a certificate (%s). Is openssl installed? "
-                  "Use --no-tls to skip HTTPS." % exc, file=sys.stderr)
+            print("xboxvirt: could not make the HTTPS certificate in %s: %s: %s\n"
+                  "Use --no-tls to skip HTTPS for now." % (cfg, type(exc).__name__, exc),
+                  file=sys.stderr)
             return 1
         ssl_ctx = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
         ssl_ctx.load_cert_chain(cert, key)

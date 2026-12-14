@@ -1,12 +1,12 @@
 """Local network addresses, the self-signed certificate and pairing secrets."""
 
+import datetime
 import ipaddress
 import json
 import os
 import secrets
 import socket
 import subprocess
-import tempfile
 import time
 from pathlib import Path
 
@@ -61,17 +61,18 @@ def pick_address(bind_host, addresses):
 # ---- certificate --------------------------------------------------------
 
 def _cert_ips(cert_path):
+    """IP addresses the certificate covers, or None if it is missing, broken or
+    expires within a day."""
+    from cryptography import x509
     try:
-        out = subprocess.run(
-            ["openssl", "x509", "-in", str(cert_path), "-noout", "-ext", "subjectAltName",
-             "-checkend", "86400"],
-            capture_output=True, text=True, timeout=10)
-    except (OSError, subprocess.SubprocessError):
+        cert = x509.load_pem_x509_certificate(Path(cert_path).read_bytes())
+        ext = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName)
+    except (OSError, ValueError, x509.ExtensionNotFound):
         return None
-    if out.returncode != 0:  # missing, unreadable or expires within a day
+    expires = cert.not_valid_after_utc
+    if expires - datetime.timedelta(days=1) < datetime.datetime.now(datetime.timezone.utc):
         return None
-    return {part.split(":", 1)[1].strip() for part in out.stdout.replace("\n", ",").split(",")
-            if part.strip().startswith("IP Address:")}
+    return {str(ip) for ip in ext.value.get_values_for_type(x509.IPAddress)}
 
 
 def ensure_certificate(directory, addresses):
@@ -82,29 +83,57 @@ def ensure_certificate(directory, addresses):
     the certificate is kept so the warning is not repeated, and only remade
     when the PC gets a new address.
     """
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    cert, key = directory / "cert.pem", directory / "key.pem"
+    cert_path, key_path = directory / "cert.pem", directory / "key.pem"
     wanted = set(addresses) | {"127.0.0.1"}
-    have = _cert_ips(cert) if key.exists() else None
+    have = _cert_ips(cert_path) if key_path.exists() else None
     if have is not None and wanted <= have:
-        return cert, key
+        return cert_path, key_path
 
-    host = socket.gethostname()
-    san = ",".join(["DNS:localhost", "DNS:%s" % host, "DNS:%s.local" % host]
-                   + ["IP:%s" % ip for ip in sorted(wanted)])
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_cert, tmp_key = Path(tmp) / "cert.pem", Path(tmp) / "key.pem"
-        subprocess.run(
-            ["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
-             "-nodes", "-days", "825", "-subj", "/CN=xboxvirt on %s" % host,
-             "-addext", "subjectAltName=%s" % san,
-             "-keyout", str(tmp_key), "-out", str(tmp_cert)],
-            check=True, capture_output=True, timeout=30)
-        os.chmod(tmp_key, 0o600)
-        os.replace(tmp_key, key)
-        os.replace(tmp_cert, cert)
-    return cert, key
+    host = socket.gethostname() or "localhost"
+    names = [x509.DNSName("localhost")]
+    for dns in (host, host + ".local"):
+        try:
+            names.append(x509.DNSName(dns))
+        except ValueError:
+            pass
+    names += [x509.IPAddress(ipaddress.ip_address(ip)) for ip in sorted(wanted)]
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "xboxvirt on %s" % host[:40])])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(subject)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(minutes=5))
+        .not_valid_after(now + datetime.timedelta(days=825))
+        .add_extension(x509.SubjectAlternativeName(names), critical=False)
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .add_extension(x509.ExtendedKeyUsage([x509.oid.ExtendedKeyUsageOID.SERVER_AUTH]),
+                       critical=False)
+        .sign(key, hashes.SHA256())
+    )
+
+    tmp_key = key_path.with_suffix(".pem.tmp")
+    fd = os.open(tmp_key, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "wb") as f:
+        f.write(key.private_bytes(serialization.Encoding.PEM,
+                                  serialization.PrivateFormat.PKCS8,
+                                  serialization.NoEncryption()))
+    os.replace(tmp_key, key_path)
+    tmp_cert = cert_path.with_suffix(".pem.tmp")
+    tmp_cert.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    os.replace(tmp_cert, cert_path)
+    return cert_path, key_path
 
 
 # ---- pairing ------------------------------------------------------------

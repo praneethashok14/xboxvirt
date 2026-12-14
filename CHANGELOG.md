@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 (2026-12-14)
+
+- Fix: the HTTPS certificate could not be made on systems with OpenSSL 4
+  ("could not make a certificate ... Is openssl installed?"). It is now made
+  in Python with python-cryptography, without calling the `openssl` command.
+- Certificate errors now show the real reason.
+
 ## 1.0.0 (2026-12-14)
 
 First release.

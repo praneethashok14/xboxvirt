@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Python packages
-        run: pip install aiohttp evdev qrcode pyflakes build
+        run: pip install aiohttp evdev qrcode cryptography pyflakes build
       - name: Lint
         run: python -m pyflakes xboxvirt tests
       - name: Check the phone page script
@@ -30,7 +30,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Install build tools
-        run: pacman -Syu --noconfirm --needed base-devel git namcap python python-aiohttp python-evdev python-qrcode openssl python-build python-installer python-setuptools python-wheel
+        run: pacman -Syu --noconfirm --needed base-devel git namcap python python-aiohttp python-evdev python-qrcode python-cryptography python-build python-installer python-setuptools python-wheel
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
